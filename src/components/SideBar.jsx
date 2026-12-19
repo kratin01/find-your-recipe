@@ -1,5 +1,4 @@
 import { Heart, Home } from "lucide-react";
-import React from "react";
 import { Link } from "react-router-dom";
 
 const SideBar = () => {

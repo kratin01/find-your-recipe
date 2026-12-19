@@ -1,8 +1,10 @@
+import { useState } from "react";
+import { getFavorites, recipeId } from "../lib/favorites";
 import ReCard from "../components/ReCard";
 import { getRandomColor } from "../lib/utils";
 
 const FavoritesPage = () => {
-  const favorites = JSON.parse(localStorage.getItem("favorites")) || [];
+  const [favorites, setFavorites] = useState(getFavorites);
 
   return (
     <div className="bg-[#faf9fb] flex-1 p-10 min-h-screen">
@@ -11,13 +13,13 @@ const FavoritesPage = () => {
 
         {favorites.length === 0 && (
           <div className="h-[80vh] flex flex-col items-center gap-4">
-            <img src="/404.svg" className="h-3/4" alt="404 svg" />
+            <img src="/404.svg" className="h-3/4" alt="No saved recipes yet" />
           </div>
         )}
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {favorites.map((recipe) => (
-            <ReCard key={recipe.label} recipe={recipe} {...getRandomColor()} />
+            <ReCard key={recipeId(recipe)} onChange={setFavorites} recipe={recipe} {...getRandomColor()} />
           ))}
         </div>
       </div>
