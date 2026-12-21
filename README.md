@@ -1,52 +1,40 @@
-# Recipe App
+# Find Your Recipe
 
-![App Screenshot](recipe.png)
+Browse twelve built-in recipes, search by dish or ingredients, and save favorites in your browser. Try “tomato garlic” to find a dish that uses both. The built-in collection works without API keys.
 
-## Description
+## Cooking and shopping
 
-This React application is designed to help users find recipes for various food items quickly and easily. By simply entering the name of a food item, users can access a variety of related recipes. Upon selecting a recipe, users are redirected to a YouTube video that demonstrates how to prepare the dish, making the cooking process straightforward and enjoyable.
+- Open a dish for ingredients, estimated time and directions. Choose from 1 to 12 servings for cookbook recipes. The amounts adjust automatically.
+- Start cooking to see one instruction at a time. Ingredients stay available underneath.
+- Add a recipe to the shopping list. Adding it again updates the amounts in that recipe’s group.
+- Favorites and shopping progress are stored on the current browser. Existing cookbook favorites are recognized by their original IDs.
+- Surprise me opens a random cookbook dish. Video links open YouTube search results.
 
-## Key Features
+Photos for the built-in dishes are AI-generated serving suggestions. Times are estimates and assume the listed prepared ingredients are available.
 
-Recipe Search: Users can search for recipes by entering the name of a food item.
-Diverse Recipe Options: The app fetches multiple recipes for each food item, giving users a variety of choices.
+## Development
 
-YouTube Integration: Each recipe link directs users to a YouTube video tutorial for step-by-step cooking instructions.
+Use Node.js 20 or 22. Run these commands from the repository root.
 
-User-Friendly Interface: The app features an intuitive and clean interface, making it easy to navigate and find recipes.
+```sh
+npm ci
+npm run dev
+```
 
-Responsive Design: The application is fully responsive, providing an optimal viewing experience on desktops, tablets, and mobile devices.
+Open the local URL printed by Vite. To run the checks and build the production site, use
 
-## Technologies Used
+```sh
+node --test
+npm run lint
+npm run build
+```
 
-- React
-- JavaScript
-- Tailwind CSS
-- YouTube API
-- Edamam API
+## Optional online search
 
-## Installation
+When the existing Vite variables `VITE_APP_ID` and `VITE_APP_KEY` are configured, submitting a search also requests Edamam results. Typing alone filters the local cookbook. External recipes retain their original amounts and link to the publisher for instructions. If online search fails, local matches stay available.
 
-1. Clone the repository:
+Vite embeds client variables in the browser bundle. Only use credentials intended for public browser use. Keep private credentials on a server.
 
-   ```bash
-   git clone https://github.com/kratin01/find-your-recipe.git
-   ```
+## Hosting
 
-2. Install dependencies:
-
-   ```bash
-   npm install
-   ```
-
-3. Start the development server:
-
-   ```bash
-   npm run dev
-   ```
-
-4. Open the app in your browser:
-
-   ```bash
-   http://localhost:3000
-   ```
+Deploy the built `dist` folder. Netlify rewrites for the favorites and shopping list pages are included in `public/_redirects`.

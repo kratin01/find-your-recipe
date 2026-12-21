@@ -1,89 +1,133 @@
-import { searchKitchen } from "../lib/kitchen";
-import { Search } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useRef, useState } from "react";
+import { Link } from "react-router-dom";
+import PropTypes from "prop-types";
+import { ArrowUpRight, Clock3, Heart, Search, X, ChevronDown, SlidersHorizontal } from "lucide-react";
 import ReCard from "../components/ReCard";
-import { getRandomColor } from "../lib/utils";
+import RecipeImage from "../components/RecipeImage";
+import { chooseRecipes, cookbook, matches, searchKitchen } from "../lib/kitchen";
+import { recipeId } from "../lib/favorites";
+import useSearch from "../lib/useSearch";
 
-const appId = import.meta.env.VITE_APP_ID?.trim();
-const appKey = import.meta.env.VITE_APP_KEY?.trim();
-const useOnline = Boolean(appId && appKey);
+const topics = ["All recipes", "Quick", "Indian", "Breakfast", "Pasta"];
 
-export default function MainPage() {
-  const [recipes, setRecipes] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [failed, setFailed] = useState(false);
-  const [query, setQuery] = useState("paneer tikka");
+export default function MainPage({ favorites, savedOnly, onOpen, onSave }) {
   const [dish, setDish] = useState("");
+  const [query, setQuery] = useState("");
   const [attempt, retry] = useState(0);
-  useEffect(() => {
-    if (!useOnline) {
-      setRecipes(searchKitchen(query));
-      setLoading(false);
-      return;
-    }
-    const controller = new AbortController();
-    let current = true;
-    const timer = setTimeout(() => controller.abort(), 15000);
-    async function search() {
-      setLoading(true);
-      setFailed(false);
-      setRecipes([]);
-      try {
-        const params = new URLSearchParams({
-          app_id: appId,
-          app_key: appKey,
-          q: query, type: "public",
-        });
-        const result = await fetch("https://api.edamam.com/api/recipes/v2?" + params, { signal: controller.signal });
-        if (!result.ok) throw new Error("Search unavailable");
-        const data = await result.json();
-        if (!Array.isArray(data.hits)) throw new Error("Invalid response");
-        if (current) setRecipes(data.hits);
-      } catch {
-        if (current) {
-          setRecipes(searchKitchen(query));
-          setFailed(true);
-        }
-      } finally {
-        clearTimeout(timer);
-        if (current) setLoading(false);
-      }
-    }
-    search();
-    return () => { current = false; clearTimeout(timer); controller.abort(); };
-  }, [query, attempt]);
+  const [topic, setTopic] = useState(topics[0]);
+  const [order, setOrder] = useState("default");
+  const input = useRef(null);
+  const results = useRef(null);
+  const { hits, loading, failed, query: onlineQuery } = useSearch(savedOnly ? "" : query, attempt);
+  const local = savedOnly ? favorites.filter(recipe => matches(recipe, dish)) :
+    searchKitchen(dish).map(item => item.recipe);
+  const recipes = new Map(local.map(recipe => [recipeId(recipe), recipe]));
+  if (query && onlineQuery === query) {
+    for (const recipe of hits) recipes.set(recipeId(recipe), recipe);
+  }
+  const visible = chooseRecipes([...recipes.values()], topic, order);
+  const emptyFavorites = savedOnly && !favorites.length;
 
-  function submit(event) {
+  function search(event) {
     event.preventDefault();
-    const value = event.currentTarget.elements.dish.value.trim();
-    if (!value) return;
-    setQuery(value);
+    setQuery(dish.trim());
     retry(n => n + 1);
+    results.current.focus();
+    results.current.scrollIntoView({ block: "nearest" });
   }
 
-  return <main className="bg-[#faf9fb] p-4 md:p-10 flex-1 min-w-0">
-    <div className="max-w-screen-lg mx-auto">
-      <form className="flex items-center gap-3 bg-white shadow-md p-2 rounded-xl" onSubmit={submit}>
-        <Search size={22} className="ml-2" />
-        <input type="search" required value={dish} onChange={event => setDish(event.target.value)} name="dish" aria-label="Dish name" placeholder="What do you feel like cooking?" className="flex-1 min-w-0 py-2" />
-        <button type="submit" className="bg-green-800 px-4 py-2 text-white rounded-lg">Search</button>
-      </form>
-      <h1 className="font-bold text-3xl md:text-5xl mt-8 break-words">Recipes for {query}</h1>
-      <div role="status" className="text-slate-600 mt-3 mb-6 text-sm">
-        {loading ? "Looking for recipes…" : !useOnline || failed ? <>
-          <p>{failed && <>Online search is unavailable. <button className="underline" onClick={() => retry(n => n + 1)}>Retry</button>{" "}</>}
-            {recipes.length ? "From the local cookbook. Open a recipe for ingredients and steps." : "No local matches. Try one of these dishes."}
-          </p>
-          <div className="flex flex-wrap gap-2 mt-3">
-            {["Paneer tikka", "Pasta", "Rice", "Sandwich", "Pancakes", "Soup"].map(name =>
-              <button key={name} className="bg-white border rounded-full px-3 py-1 hover:bg-green-50" onClick={() => { setDish(name); setQuery(name.toLowerCase()); }}>{name}</button>
-            )}
+  function reset() {
+    setDish("");
+    setQuery("");
+    setTopic(topics[0]);
+    input.current?.focus();
+  }
+
+  const searchBox = (
+    <form role="search" className="search-box" onSubmit={search}>
+      <Search aria-hidden="true" />
+      <input type="search" name="dish" aria-label="Search recipes" ref={input} value={dish}
+        placeholder={savedOnly ? "Search favorites" : "Search by dish or ingredient"}
+        onChange={event => { setDish(event.target.value); setQuery(""); }} />
+      {dish && <button type="button" className="clear" onClick={reset} aria-label="Clear search"><X /></button>}
+      <button className="primary" aria-label="Search" type="submit"><span>Search</span><Search /></button>
+    </form>
+  );
+
+  return (
+    <>
+      {savedOnly ? (
+        <section className="saved-heading">
+          <h1>My favorites</h1>
+          {!emptyFavorites && searchBox}
+        </section>
+      ) : (
+        <section className="hero">
+          <div className="hero-copy">
+            <h1>What’s cooking <em>today?</em></h1>
+            <p>Find a recipe for the ingredients you have on hand.</p>
+            {searchBox}
           </div>
-        </> : recipes.length ? "Select a dish for video results, or save it to Favorites." : "No matches. Try a different dish."}
-      </div>
-      <div className="grid gap-3 grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
-        {recipes.map(({ recipe }) => <ReCard key={recipe.uri || recipe.label} recipe={recipe} {...getRandomColor()} />)}
-      </div>
-    </div>
-  </main>;
+          <button className="hero-photo" onClick={() => onOpen(cookbook[0])} aria-label="View featured paneer tikka">
+            <RecipeImage recipe={cookbook[0]} />
+            <span className="caption">Paneer tikka <ArrowUpRight /></span>
+          </button>
+        </section>
+      )}
+      <section className="results" tabIndex={-1} ref={results} aria-label="Recipe results">
+        {!emptyFavorites && (
+          <div className="filters">
+            <div className="topics" role="group" aria-label="Recipe filters">
+              {topics.map(name => (
+                <button key={name} aria-pressed={topic === name} onClick={() => setTopic(name)}>
+                  {name === "Quick" ? <><Clock3 /> 20 min or less</> : name}
+                </button>
+              ))}
+            </div>
+            <label className="sort">
+              <SlidersHorizontal />
+              <select value={order} aria-label="Sort recipes" onChange={event => setOrder(event.target.value)}>
+                <option value="default">Recommended</option>
+                <option value="fast">Quickest first</option>
+                <option value="name">Name A–Z</option>
+              </select>
+              <ChevronDown />
+            </label>
+          </div>
+        )}
+        <div role="status" className="status">
+          {loading ? "Looking for more recipes…" : failed ? (
+            <>Online search is unavailable. Showing cookbook matches. <button onClick={() => retry(n => n + 1)}>Retry</button></>
+          ) : <span className="sr-only">{visible.length} recipes</span>}
+        </div>
+        {visible.length ? (
+          <div className="recipe-grid">
+            {visible.map(recipe => (
+              <ReCard key={recipeId(recipe)} recipe={recipe} onOpen={onOpen} onSave={onSave}
+                saved={favorites.some(item => recipeId(item) === recipeId(recipe))} />
+            ))}
+          </div>
+        ) : emptyFavorites ? (
+          <div className="empty">
+            <Heart /><h2>No favorites yet</h2>
+            <p>Tap the heart on any dish to save it in this browser.</p>
+            <Link to="/" className="primary">Explore recipes</Link>
+          </div>
+        ) : !loading && (
+          <div className="empty">
+            <Search /><h2>No matching recipes</h2>
+            <p>Try a different ingredient or clear your filters.</p>
+            <button className="primary" onClick={reset}>Clear filters</button>
+          </div>
+        )}
+      </section>
+    </>
+  );
 }
+
+MainPage.propTypes = {
+  favorites: PropTypes.array.isRequired,
+  savedOnly: PropTypes.bool.isRequired,
+  onOpen: PropTypes.func.isRequired,
+  onSave: PropTypes.func.isRequired,
+};
