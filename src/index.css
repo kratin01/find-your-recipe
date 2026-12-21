@@ -397,3 +397,73 @@ progress { width: 100%; height: 8px; accent-color: var(--green); margin-top: 12p
   .frame .diet-badge { top: 8px; left: 7px; font-size: 11px; padding: 6px 7px; gap: 4px; }
   .diet-info { font-size: 12px; }
 }
+
+/* Only the catalogue scrolls. On short screens allow enough room for a card. */
+#root:has(.results), main.shell:has(.results), .results {
+  display: flex;
+  flex-direction: column;
+}
+#root:has(.results) { height: 100vh; height: 100dvh; }
+main.shell:has(.results), .results { flex: 1 0 auto; }
+.results { padding-bottom: 12px; }
+.panel-wrap { position: relative; flex: 1 0 auto; min-height: min(280px, 60dvh); }
+.recipe-panel {
+  position: absolute;
+  inset: 0 -10px 0 -6px;
+  overflow-y: auto;
+  padding: 6px 10px 12px 6px;
+  scroll-padding-block: 12px;
+  scrollbar-width: thin;
+  scrollbar-color: #9cb6a6 transparent;
+  border-radius: 16px;
+}
+.recipe-panel:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+.panel-next { text-align: center; padding: 25px 0 14px; }
+.panel-next p { color: var(--muted); font-size: 14px; margin-bottom: 12px; }
+.panel-next .more { margin: 0 auto; }
+.panel-top {
+  position: absolute;
+  z-index: 2;
+  bottom: 14px;
+  right: 16px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 9px 15px;
+  box-shadow: 0 2px 12px #15332238;
+  border: 1px solid #ffffff9c;
+}
+.scroll-hint { white-space: nowrap; }
+@media (max-height: 1000px) {
+  .site-head { padding-block: 15px; }
+  .hero-copy { padding-block: clamp(18px, 3.2vh, 32px); }
+  .hero-copy p { margin-block: 8px 17px; }
+  .filters { padding-block: 20px; }
+  .feed-info { margin-bottom: 10px; }
+  .diet-info { margin-block: 0 8px; }
+}
+@media (max-width: 760px) {
+  .site-head { padding-block: 10px 12px; row-gap: 6px; }
+  .hero-copy { padding-block: 16px; }
+  .hero-copy p { display: none; }
+  .hero-copy h1 { margin-bottom: 12px; }
+  .filters { padding-block: 14px; }
+  .panel-top { right: 5px; bottom: 7px; font-size: 13px; padding: 8px 12px; }
+  .panel-next { padding-bottom: 54px; }
+  .panel-wrap { min-height: min(228px, 68dvh); }
+}
+@media (max-height: 810px) {
+  .hero-copy p { display: none; }
+  .hero-copy h1 { margin-bottom: 12px; }
+  .hero-copy { padding-block: 14px; }
+  .filters { padding-block: 14px; }
+}
+
+@media (max-width: 760px) and (max-height: 720px) {
+  .hero { background: transparent; overflow: visible; }
+  .hero-photo { display: none; }
+  .hero-copy { padding: 0; }
+  .hero-copy h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .filters { padding-block: 10px 14px; }
+  .feed-info { margin-bottom: 6px; }
+}

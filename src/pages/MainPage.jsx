@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import PropTypes from "prop-types";
 import { ArrowUpRight, Heart, Search, X, ChevronDown, SlidersHorizontal, Youtube, BookOpen } from "lucide-react";
+import RecipePanel from "../components/RecipePanel";
 import ReCard from "../components/ReCard";
 import RecipeImage from "../components/RecipeImage";
 import { chooseRecipes, cookbook, matches, searchKitchen } from "../lib/kitchen";
@@ -27,7 +28,7 @@ export default function MainPage({ favorites, savedOnly, onOpen, onSave, picks }
   const [limit, setLimit] = useState(pageSize);
   const input = useRef(null);
   const results = useRef(null);
-  const { hits, loading, failed, related } = useSearch({
+  const { hits, loading, failed, related, canExtend, fetchMore, fetching, moreFailed } = useSearch({
     enabled: !savedOnly && !localOnly, query, topic, attempt, immediate,
   });
   const local = searchKitchen(query).map(item => item.recipe);
@@ -40,7 +41,16 @@ export default function MainPage({ favorites, savedOnly, onOpen, onSave, picks }
   const checking = loaded.slice(0, limit).some(item => item.checking);
   const moreDetails = loaded.slice(limit).some(item => item.summary);
   const visible = diet === "all" ? detailed : detailed.filter(item => recipeDiet(item) === diet);
-  const hasMore = visible.length > limit || moreDetails;
+  const hasMore = Boolean(visible.length > limit || moreDetails || canExtend);
+  const count = Math.min(visible.length, limit);
+  const moreLabel = diet !== "all" && moreDetails ? "Check more recipes" : "Show more recipes";
+
+  function showMore() {
+    if (fetching || checking) return;
+    if (canExtend && (moreFailed || visible.length < limit + pageSize)) fetchMore();
+    if (!moreFailed) setLimit(n => n + pageSize);
+  }
+
   useEffect(() => {
     picks.current = diet === "all" ? null : visible;
     return () => { picks.current = null; };
@@ -58,6 +68,8 @@ export default function MainPage({ favorites, savedOnly, onOpen, onSave, picks }
   }
 
   function filterDiet(value) {
+    if (value === diet) return;
+    setLimit(pageSize);
     const next = new URLSearchParams(params);
     if (value === "all") next.delete("diet");
     else next.set("diet", value);
@@ -135,7 +147,7 @@ export default function MainPage({ favorites, savedOnly, onOpen, onSave, picks }
             </div>}
             <label className="sort">
               <SlidersHorizontal />
-              <select value={order} aria-label="Sort recipes" onChange={event => setOrder(event.target.value)}>
+              <select value={order} aria-label="Sort recipes" onChange={event => { setOrder(event.target.value); setLimit(pageSize); }}>
                 <option value="default">Recommended</option>
                 {detailed.some(recipe => recipe.video) && <option value="videos">Videos first</option>}
                 {(savedOnly || localOnly) && <option value="fast">Quickest first</option>}
@@ -152,7 +164,8 @@ export default function MainPage({ favorites, savedOnly, onOpen, onSave, picks }
             ) : localOnly ? "Built-in recipes with adjustable servings" :
               fallback ? "No exact match on TheMealDB. Showing cookbook matches." :
               <>{related ? "No exact match. Related recipes for “" + related + "”" :
-                visible.length + (visible.length === 1 ? " recipe" : " recipes")} from <a href="https://www.themealdb.com/" target="_blank" rel="noopener noreferrer">TheMealDB</a></>}
+                "Showing " + count + (count === 1 ? " recipe" : " recipes")} from <a href="https://www.themealdb.com/" target="_blank" rel="noopener noreferrer">TheMealDB</a>
+                {hasMore && count > 0 && <span className="scroll-hint"> · {fetching ? "Loading more…" : "Scroll for more"}</span>}</>}
           </div>
           {query && <a className="video-action" target="_blank" rel="noopener noreferrer" href={youtubeSearch(query)}>
             <Youtube /> Search YouTube
@@ -161,40 +174,39 @@ export default function MainPage({ favorites, savedOnly, onOpen, onSave, picks }
         {(diet !== "all" || checking) && (
           <p role="status" className="diet-info">
             {checking ? "Checking ingredients… " : ""}
-            {diet !== "all" && "Based on listed ingredients. Eggs count as non-veg. Unverified recipes are hidden."}
+            {diet !== "all" && "Eggs count as non-veg. Unverified dishes are hidden."}
           </p>
         )}
-        {loading || (checking && !visible.length) ? (
-          <div className="recipe-grid" aria-hidden="true">
-            {[1, 2, 3, 4].map(id => <div key={id} className="frame placeholder" />)}
-          </div>
-        ) : visible.length ? (
-          <div className="recipe-grid">
-            {visible.slice(0, limit).map(recipe => (
-              <ReCard key={recipeId(recipe)} recipe={recipe} onOpen={onOpen} onSave={onSave}
-                saved={favorites.some(item => recipeId(item) === recipeId(recipe))} />
-            ))}
-          </div>
-        ) : emptyFavorites ? (
-          <div className="empty">
-            <Heart /><h2>No favorites yet</h2>
-            <p>Tap the heart on any dish to save it in this browser.</p>
-            <Link to="/" className="primary">Explore recipes</Link>
-          </div>
-        ) : (
-          <div className="empty">
-            <Search /><h2>No matching recipes</h2>
-            <p>{moreDetails ? "Check more dishes or change the diet filter." : "Try another dish or change the filters."}</p>
-            {diet !== "all" ?
-              <button className="primary" onClick={() => filterDiet("all")}>Show all diets</button> :
-              <button className="primary" onClick={reset}>Clear filters</button>}
-          </div>
-        )}
-        {hasMore && (
-          <button className="light more" onClick={() => setLimit(n => n + pageSize)}>
-            {diet !== "all" && moreDetails ? "Check more recipes" : "Show more recipes"}
-          </button>
-        )}
+        <RecipePanel key={JSON.stringify([query, topic, diet, order, attempt])}
+          hasMore={hasMore} busy={Boolean(fetching || checking)} failed={moreFailed}
+          onMore={showMore} moreLabel={moreLabel}>
+          {loading || (checking && !visible.length) ? (
+            <div className="recipe-grid" aria-hidden="true">
+              {[1, 2, 3, 4].map(id => <div key={id} className="frame placeholder" />)}
+            </div>
+          ) : visible.length ? (
+            <div className="recipe-grid">
+              {visible.slice(0, limit).map(recipe => (
+                <ReCard key={recipeId(recipe)} recipe={recipe} onOpen={onOpen} onSave={onSave}
+                  saved={favorites.some(item => recipeId(item) === recipeId(recipe))} />
+              ))}
+            </div>
+          ) : emptyFavorites ? (
+            <div className="empty">
+              <Heart /><h2>No favorites yet</h2>
+              <p>Tap the heart on any dish to save it in this browser.</p>
+              <Link to="/" className="primary">Explore recipes</Link>
+            </div>
+          ) : (
+            <div className="empty">
+              <Search /><h2>No matching recipes</h2>
+              <p>{moreDetails ? "Check more dishes or change the diet filter." : "Try another dish or change the filters."}</p>
+              {diet !== "all" ?
+                <button className="primary" onClick={() => filterDiet("all")}>Show all diets</button> :
+                <button className="primary" onClick={reset}>Clear filters</button>}
+            </div>
+          )}
+        </RecipePanel>
       </section>
     </>
   );

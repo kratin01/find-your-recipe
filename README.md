@@ -6,7 +6,9 @@
 
 The homepage, search box, category filters and Surprise me button fetch recipes from [TheMealDB](https://www.themealdb.com/api.php). This educational project uses its shared v1 test key. No local credentials are required. Check the provider’s terms before a commercial or app store release.
 
-- The homepage requests a selection of dishes. Typing searches by name after a short pause. Press Enter to search immediately.
+- The scrollable recipe panel starts with up to 12 dishes. Scroll near the bottom or use Show more recipes. The Top button returns to the first row. Changing a search, category, diet or sort resets the panel.
+- The homepage starts with a selection from TheMealDB and fetches more dishes by first letter as needed. Duplicate meal IDs are skipped. Searches and categories keep their own results. If a batch fails, retry without losing the dishes already shown.
+- Typing searches by name after a short pause. Press Enter to search immediately.
 - If the name has no matches, the app tries a single ingredient. For some longer queries, it also suggests related recipes and labels them as suggestions.
 - Categories and ingredient searches return short listings. The app fetches details by meal ID for the current page, with up to three requests running at once.
 - Watch opens the YouTube tutorial supplied in the recipe’s `strYoutube` field. Search YouTube opens search results for a dish when you want more options or the recipe has no video. The app does not call the YouTube Data API.

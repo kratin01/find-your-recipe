@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { directions, fetchRecipe, findMeals, toRecipe, youtubeLink } from "../src/lib/meals.js";
+import { directions, extendMeals, fetchRecipe, findMeals, toRecipe, youtubeLink } from "../src/lib/meals.js";
 import { addRecipe } from "../src/lib/shopping.js";
 
 const summary = { idMeal: "12345", strMeal: "Bean curry " };
@@ -61,4 +61,16 @@ test("empty results, related dishes and malformed API responses are distinct", a
   assert.deepEqual(await findMeals("missing"), { hits: [] });
   await assert.rejects(findMeals(""), /Invalid recipe response/);
   await assert.rejects(fetchRecipe("12345"), /unavailable/);
+});
+
+test("catalogue batches preserve existing recipes, skip duplicates and stop after Z", async t => {
+  const another = { ...curry, idMeal: "45678", strMeal: "Apple pie" };
+  const paths = mockApi(t, [{ meals: [curry, another, another] }, { meals: null }]);
+  const first = toRecipe(curry);
+  const next = await extendMeals([first], 0);
+  assert.equal(next[0], first);
+  assert.deepEqual(next.map(item => item.label), ["Bean curry", "Apple pie"]);
+  assert.deepEqual(await extendMeals(next, 25), next);
+  assert.equal(await extendMeals(next, 26), next);
+  assert.deepEqual(paths, ["search.php?f=a", "search.php?f=z"]);
 });

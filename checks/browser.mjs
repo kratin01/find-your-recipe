@@ -22,9 +22,19 @@ try {
   };
   // Keep UI checks reproducible when the public catalogue changes.
   let unavailable = false;
+  let largeFeed = false;
+  const batch = (start, length) => Array.from({ length }, (_, i) => ({
+    ...meal, idMeal: String(start + i), strMeal: "Meal " + (start + i),
+  }));
   await page.route("https://www.themealdb.com/api/json/v1/1/**", route => {
     const request = new URL(route.request().url());
     if (unavailable) return route.fulfill({ status: 503 });
+    if (largeFeed && request.searchParams.has("f")) {
+      return route.fulfill({ json: { meals: batch(24, 20) } });
+    }
+    if (largeFeed && request.searchParams.get("s") === "") {
+      return route.fulfill({ json: { meals: batch(1, 25) } });
+    }
     if (request.searchParams.get("s") === "mix") {
       return route.fulfill({ json: { meals: [meal,
         { ...meal, idMeal: "22", strMeal: "Fried rice", strIngredient2: "Eggs" },
@@ -148,6 +158,39 @@ try {
   await button("Open Paneer tikka").click();
   await button("Start cooking").click();
   await page.getByText("Step 1 of 4").waitFor();
+  await button("Close recipe").click();
+  largeFeed = true;
+  await page.goto(url);
+  const panel = page.getByRole("region", { name: "Browse recipes" });
+  const scrollDown = () => panel.evaluate(el => { el.scrollTop = el.scrollHeight; });
+  const pageHeight = () => page.evaluate(() => document.documentElement.scrollHeight);
+  await button("Open Meal 12").waitFor();
+  const initialHeight = await pageHeight();
+  await scrollDown();
+  await button("Open Meal 24").waitFor();
+  unavailable = true;
+  await scrollDown();
+  await button("Retry loading more").waitFor();
+  assert.equal(await cards.count(), 25);
+  unavailable = false;
+  await button("Retry loading more").click();
+  await button("Open Meal 36").waitFor();
+  assert.equal(await cards.count(), 36);
+  assert.equal(new Set(await page.locator(".recipe-name").allTextContents()).size, 36);
+  assert.equal(await pageHeight(), initialHeight);
+  assert.equal(await page.evaluate(() => window.scrollY), 0);
+  await button("Back to top").click();
+  await page.waitForFunction(() => document.querySelector(".recipe-panel").scrollTop === 0);
+  await viewport(390);
+  await scrollDown();
+  await button("Back to top").waitFor();
+  await button("Veg").click();
+  assert.equal(await panel.evaluate(el => el.scrollTop), 0);
+  await search.fill("soup");
+  await button("Open Bean soup").waitFor();
+  assert.equal(await cards.count(), 1);
+  assert.equal(await button("Show more recipes").count(), 0);
+  console.log("PASS: panel scrolling, stable page height, API expansion, retry, top and filter reset");
   assert.deepEqual(errors, []);
   console.log("PASS: previous favorites, online ingredient format, source link, no page errors");
 } finally {

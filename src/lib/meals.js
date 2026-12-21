@@ -81,6 +81,21 @@ function byName(name, signal) {
   return request("search.php?s=" + encodeURIComponent(name), signal);
 }
 
+// The homepage response has no page cursor. The first-letter endpoint returns
+// additional full recipes, including the ingredients needed for diet filters.
+export const initials = "abcdefghijklmnopqrstuvwxyz";
+
+export async function extendMeals(hits, index, signal) {
+  const letter = initials[index];
+  if (!letter) return hits;
+  const batch = await request("search.php?f=" + letter, signal);
+  const unique = new Map(hits.map(recipe => [recipe.uri, recipe]));
+  for (const recipe of batch) {
+    if (!unique.has(recipe.uri)) unique.set(recipe.uri, recipe);
+  }
+  return [...unique.values()];
+}
+
 export async function findMeals(query, topic, signal) {
   if (topics[topic]) return { hits: await request(topics[topic], signal) };
   const term = query.toLowerCase().trim().replace(/\s+/g, " ");
