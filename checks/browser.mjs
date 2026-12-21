@@ -25,6 +25,12 @@ try {
   await page.route("https://www.themealdb.com/api/json/v1/1/**", route => {
     const request = new URL(route.request().url());
     if (unavailable) return route.fulfill({ status: 503 });
+    if (request.searchParams.get("s") === "mix") {
+      return route.fulfill({ json: { meals: [meal,
+        { ...meal, idMeal: "22", strMeal: "Fried rice", strIngredient2: "Eggs" },
+        { ...meal, idMeal: "23", strMeal: "Salad", strIngredient2: "Mayonnaise" },
+      ] } });
+    }
     const result = request.pathname.endsWith("/filter.php") ? { idMeal: meal.idMeal, strMeal: meal.strMeal } :
       request.pathname.endsWith("/random.php") ? { ...meal, strMeal: "Random curry", strYoutube: "" } :
       request.searchParams.get("s") === "soup" ? { ...meal, strMeal: "Bean soup" } : meal;
@@ -34,6 +40,20 @@ try {
   assert.equal(await cards.count(), 1);
   assert.equal(await page.locator(".watch").getAttribute("href"), meal.strYoutube);
   const search = page.getByRole("searchbox");
+  const badges = cards.locator(".diet-badge");
+  await search.fill("mix");
+  await button("Open Salad").waitFor();
+  assert.deepEqual(await badges.allTextContents(), ["Veg", "Non-veg", "Unverified"]);
+  await button("Non-veg").click();
+  assert.deepEqual(await badges.allTextContents(), ["Non-veg"]);
+  assert.equal(new URL(page.url()).searchParams.get("diet"), "non-veg");
+  await page.reload();
+  await button("Open Fried rice").waitFor();
+  await button("Surprise me").click();
+  assert.equal(await page.locator("dialog .diet-badge").innerText(), "Non-veg");
+  await button("Close recipe").click();
+  await button("Veg").click();
+  assert.deepEqual(await badges.allTextContents(), ["Veg"]);
   await search.fill("soup");
   await button("Open Bean soup").waitFor();
   unavailable = true;
@@ -44,7 +64,11 @@ try {
   await button("Open Bean soup").waitFor();
   await button("Indian").click();
   await button("Save to favorites: Bean curry").click();
+  assert.deepEqual(await badges.allTextContents(), ["Veg"]);
+  assert.equal(await button("Veg").getAttribute("aria-pressed"), "true");
   await page.goto(url + "/fav");
+  await button("Non-veg").click();
+  await button("Show all diets").click();
   await button("Open Bean curry").click();
   await page.getByText("1 cup Beans", { exact: true }).waitFor();
   assert.equal(await page.locator("dialog .video-action").getAttribute("href"), meal.strYoutube);
@@ -58,6 +82,12 @@ try {
   await page.goto(url);
   await button("Cookbook").click();
   assert.equal(await cards.count(), 12);
+  await button("Non-veg").click();
+  assert.equal(await cards.count(), 0);
+  await button("Veg").click();
+  assert.equal(await cards.count(), 12);
+  await button("All diets").click();
+  console.log("PASS: diet badges, filters, reset, favorites, URL and filtered surprise");
   const imageSize = await page.evaluate(async () => {
     const photo = new Image();
     photo.src = "/cookbook.webp";

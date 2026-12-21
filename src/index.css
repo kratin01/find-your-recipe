@@ -344,3 +344,56 @@ progress { width: 100%; height: 8px; accent-color: var(--green); margin-top: 12p
   .placeholder { animation: shimmer 1.4s ease-in-out infinite alternate; }
   @keyframes shimmer { from { opacity: .55; } to { opacity: 1; } }
 }
+
+.diet-filter {
+  display: inline-flex;
+  flex-shrink: 0;
+  gap: 2px;
+  background: #f2f3ed;
+  border-radius: 24px;
+  padding: 4px;
+}
+.diet-filter button, .diet-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-weight: 600;
+  white-space: nowrap;
+  border-radius: 24px;
+}
+.diet-filter button { padding: 8px 13px; font-size: 13px; color: #516054; min-height: 36px; }
+.diet-filter button:hover { background: #ffffffaa; }
+.diet-filter button[aria-pressed=true] { background: white; box-shadow: 0 1px 5px #21392724; color: var(--green); }
+.veg { --diet-color: #19743d; }
+.non-veg { --diet-color: #a13d20; }
+.diet-mark {
+  color: var(--diet-color);
+  border: 1.5px solid currentColor;
+  border-radius: 3px;
+  width: 14px;
+  height: 14px;
+  display: inline-grid;
+  place-items: center;
+}
+.diet-mark::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.non-veg .diet-mark::before { clip-path: polygon(50% 0, 100% 100%, 0 100%); border-radius: 0; width: 8px; }
+.diet-badge { color: var(--diet-color, #536158); background: white; font-size: 12px; line-height: 1.25; padding: 7px 10px; }
+.frame .diet-badge { position: absolute; top: 12px; left: 12px; box-shadow: 0 1px 6px #2c231c2b; }
+.meta .diet-badge { border: 1px solid var(--line); }
+.diet-info { color: var(--muted); font-size: 13px; margin: -6px 0 16px; }
+@media (max-width: 1180px) {
+  .filters { flex-wrap: wrap; justify-content: flex-start; }
+  .topics { order: 2; width: 100%; display: flex; }
+}
+@media (max-width: 540px) {
+  .diet-filter { flex: 1; }
+  .diet-filter button { font-size: 12px; flex: 1; padding-inline: 6px; gap: 4px; }
+  .sort { width: 40px; height: 40px; border-radius: 50%; background: var(--soft); }
+  .sort select { width: 40px; height: 40px; padding: 0; opacity: 0; }
+  .sort:focus-within { outline: 3px solid #b65e24; outline-offset: 3px; }
+  .sort svg { left: 11px; width: 18px; }
+  .sort svg:last-child { display: none; }
+  .frame .diet-badge { top: 8px; left: 7px; font-size: 11px; padding: 6px 7px; gap: 4px; }
+  .diet-info { font-size: 12px; }
+}

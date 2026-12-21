@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { ChefHat, Heart, Compass, ShoppingBasket, Shuffle, X } from "lucide-react";
 import Details from "./components/Details";
@@ -10,6 +10,7 @@ import { addRecipe, getShopping, shoppingKey } from "./lib/shopping";
 
 export default function App() {
   const { pathname } = useLocation();
+  const picks = useRef(null);
   const [favorites, setFavorites] = useState(getFavorites);
   const [shopping, setShopping] = useState(getShopping);
   const [selected, setSelected] = useState(null);
@@ -48,6 +49,14 @@ export default function App() {
   }
 
   function surprise() {
+    if (picks.current) {
+      if (!picks.current.length) {
+        setNotice("No matching recipes yet. Try a different search or diet filter.");
+        return;
+      }
+      setSelected(picks.current[Math.floor(Math.random() * picks.current.length)]);
+      return;
+    }
     setSelected({ uri: "random", summary: true });
   }
 
@@ -73,7 +82,7 @@ export default function App() {
         {pathname === "/shopping" ? (
           <Shopping groups={shopping} update={updateShopping} />
         ) : (
-          <MainPage key={pathname} favorites={favorites} savedOnly={pathname === "/fav"} onOpen={setSelected} onSave={save} />
+          <MainPage key={pathname} picks={picks} favorites={favorites} savedOnly={pathname === "/fav"} onOpen={setSelected} onSave={save} />
         )}
       </main>
       {selected && (

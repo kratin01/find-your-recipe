@@ -8,10 +8,18 @@ The homepage, search box, category filters and Surprise me button fetch recipes 
 
 - The homepage requests a selection of dishes. Typing searches by name after a short pause. Press Enter to search immediately.
 - If the name has no matches, the app tries a single ingredient. For some longer queries, it also suggests related recipes and labels them as suggestions.
-- Categories and ingredient searches return short listings. Opening a card fetches the ingredients, directions and video by meal ID.
+- Categories and ingredient searches return short listings. The app fetches details by meal ID for the current page, with up to three requests running at once.
 - Watch opens the YouTube tutorial supplied in the recipe’s `strYoutube` field. Search YouTube opens search results for a dish when you want more options or the recipe has no video. The app does not call the YouTube Data API.
 
 The API client is in `src/lib/meals.js`. Pending searches are cancelled when you change the query. If a request fails, you can retry. The Cookbook tab contains twelve built-in recipes, also available as a labelled fallback when the service is unreachable or there are no online matches.
+
+## Diet filters
+
+Choose [Veg](https://k-find-your-recipe.netlify.app/?diet=veg), [Non-veg](https://k-find-your-recipe.netlify.app/?diet=non-veg) or All diets. The choice stays in the URL as you search or change categories. Favorites have the same controls. With a filter selected, Surprise me picks from matching results.
+
+Badges are estimates based on recipe names, categories and listed ingredients. Eggs, meat, seafood and gelatin count as non-veg. Dairy is allowed in veg dishes. Recipes with missing ingredients or certain ambiguous ingredients appear as Unverified and stay out of both filtered views. Always check ingredients if you have strict dietary requirements.
+
+Category and ingredient results are checked in batches. Choose Check more recipes to check the next batch. Search for “vegetarian” to browse TheMealDB’s original category, which can include eggs.
 
 ## Cooking and shopping
 

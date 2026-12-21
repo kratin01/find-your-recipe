@@ -1,3 +1,4 @@
+import DietBadge from "./DietBadge";
 import PropTypes from "prop-types";
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Check, Clock3, ExternalLink, Minus, Plus, ShoppingBasket, X, Youtube } from "lucide-react";
@@ -51,9 +52,10 @@ export default function Details({ recipe, saved, onSave, onClose, onAdd, group, 
           <div>
             <h2 id="dish-heading">{recipe.label}</h2>
             <div className="meta">
+              <DietBadge recipe={recipe} />
               {recipe.totalTime > 0 && <span><Clock3 /> {recipe.totalTime} min</span>}
               {recipe.cuisineType?.[0] && <span className="tag">{recipe.cuisineType[0]}</span>}
-              {recipe.category && <span>{recipe.category}</span>}
+              {recipe.category && recipe.category !== "Vegetarian" && <span>{recipe.category}</span>}
             </div>
             <a className="video-action" target="_blank" rel="noopener noreferrer" href={video}>
               <Youtube /> {recipe.video ? "Watch on YouTube" : "Search YouTube"}
