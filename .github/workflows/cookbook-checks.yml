@@ -22,7 +22,7 @@ jobs:
       - name: Check cooking flows in Chrome
         run: |
           npm install --no-audit --no-fund --prefix "$RUNNER_TEMP/recipes" playwright-core@1.55.0
-          cp test/browser.mjs "$RUNNER_TEMP/recipes/"
+          cp checks/browser.mjs "$RUNNER_TEMP/recipes/"
           npm run preview -- --host 127.0.0.1 > "$RUNNER_TEMP/preview.log" 2>&1 &
           sleep 2
           node "$RUNNER_TEMP/recipes/browser.mjs"
