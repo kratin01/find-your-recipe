@@ -32,7 +32,8 @@ test("filters exclude recipes with unknown times and sorting leaves the original
 test("servings scale common fractions and leave external quantities unchanged", () => {
   assert.equal(ingredientLines(cookbook[0], 3)[0], "300 g paneer");
   assert.equal(ingredientLines(cookbook[2], 1)[3], "⅜ cup milk");
-  assert.equal(ingredientLines(cookbook[2], 4)[3], "1½ cup milk");
+  assert.equal(ingredientLines(cookbook[2], 4)[3], "1½ cups milk");
+  assert.equal(ingredientLines(cookbook[1], 1)[2], "1 garlic clove");
   assert.deepEqual(ingredientLines({ ingredients: [{ text: "2 apples" }] }), ["2 apples"]);
   assert.deepEqual(ingredientLines({ ingredientLines: ["4 pears"] }), ["4 pears"]);
 });

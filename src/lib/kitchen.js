@@ -127,11 +127,28 @@ export function formatAmount(number) {
   return (whole || "") + fractions[eighths % 8];
 }
 
+const counts = [
+  ["bell pepper", "bell peppers"], ["lemon", "lemons"], ["tomato", "tomatoes"],
+  ["garlic clove", "garlic cloves"], ["basil leaf", "basil leaves"], ["ripe banana", "ripe bananas"],
+  ["onion", "onions"], ["roti", "rotis"], ["cucumber", "cucumbers"], ["ripe tomato", "ripe tomatoes"],
+  ["spring onion", "spring onions"], ["mint leaf", "mint leaves"], ["ripe avocado", "ripe avocados"],
+  ["radish", "radishes"]
+];
+
+function scaledName(name, amount) {
+  const unit = counts.find(pair => pair.includes(name));
+  if (unit) return unit[amount <= 1 ? 0 : 1];
+  return name.replace(/^cups? /, amount <= 1 ? "cup " : "cups ")
+    .replace(/^slices of /, amount <= 1 ? "slice of " : "slices of ")
+    .replace(/^pinch of /, amount <= 1 ? "pinch of " : "pinches of ");
+}
+
 export function ingredientLines(recipe, servings = recipe.yield) {
   if (recipe.items) {
-    return recipe.items.map(([quantity, name]) =>
-      formatAmount(quantity * servings / recipe.yield) + " " + name
-    );
+    return recipe.items.map(([quantity, name]) => {
+      const amount = quantity * servings / recipe.yield;
+      return formatAmount(amount) + " " + scaledName(name, amount);
+    });
   }
   if (Array.isArray(recipe.ingredientLines)) return recipe.ingredientLines;
   if (Array.isArray(recipe.ingredients)) {

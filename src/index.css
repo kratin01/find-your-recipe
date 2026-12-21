@@ -95,7 +95,7 @@ h1 em { color: #a64820; font-style: italic; }
 .frame { position: relative; display: grid; place-items: center; aspect-ratio: 4/3; background: var(--soft); overflow: hidden; border-radius: 18px; }
 .food-photo { display: block; position: absolute; width: 100%; height: 100%; object-fit: cover; inset: 0; }
 span.food-photo {
-  background-image: url("/cookbook.png");
+  background-image: url("/cookbook.webp");
   background-size: 300% 400%;
   background-repeat: no-repeat;
   transform: scale(1.025);
