@@ -20,11 +20,20 @@ try {
   assert.equal(await cards.count(), 12);
   for (const width of [1440, 1280, 1024, 810, 761, 720, 540, 390, 360, 320]) {
     await viewport(width);
-    if ([1280,390].includes(width)) {
-      const preview = await page.screenshot({ type: "jpeg", quality: 44 });
-      console.log("Preview-" + width + " " + preview.toString("base64"));
-    }
+
   }
+
+  const webp = await page.evaluate(async () => {
+    const photo = new Image();
+    photo.src = "/cookbook.png";
+    await photo.decode();
+    const canvas = document.createElement("canvas");
+    canvas.width = photo.naturalWidth;
+    canvas.height = photo.naturalHeight;
+    canvas.getContext("2d").drawImage(photo, 0, 0);
+    return canvas.toDataURL("image/webp", .84).split(",")[1];
+  });
+  for (let i = 0; i < webp.length; i += 16000) console.log("CookbookWebP " + webp.slice(i, i + 16000));
   console.log("PASS: responsive catalogue");
   await button("Indian").click();
   assert.equal(await cards.count(), 6);
