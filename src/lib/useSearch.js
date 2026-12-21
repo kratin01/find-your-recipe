@@ -1,44 +1,34 @@
 import { useEffect, useState } from "react";
+import { findMeals } from "./meals";
 
-const appId = import.meta.env.VITE_APP_ID?.trim();
-const appKey = import.meta.env.VITE_APP_KEY?.trim();
-
-// Only send deliberate searches to the optional online provider.
-export default function useSearch(query, attempt) {
-  const [result, setResult] = useState({ hits: [] });
-  const enabled = Boolean(query && appId && appKey);
+export default function useSearch({ enabled, query, topic, attempt, immediate }) {
+  const [result, setResult] = useState(null);
+  const key = JSON.stringify([query, topic, attempt]);
 
   useEffect(() => {
-    if (!enabled) {
-      setResult({ hits: [] });
-      return;
-    }
-    let current = true;
+    if (!enabled) return;
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 12000);
-    async function search() {
-      setResult({ hits: [], loading: true });
+    let current = true;
+    let timeout;
+    const delay = setTimeout(async () => {
+      timeout = setTimeout(() => controller.abort(), 12000);
       try {
-        const params = new URLSearchParams({ app_id: appId, app_key: appKey, q: query, type: "public" });
-        const response = await fetch("https://api.edamam.com/api/recipes/v2?" + params, { signal: controller.signal });
-        if (!response.ok) throw new Error("Search unavailable");
-        const data = await response.json();
-        if (!Array.isArray(data.hits)) throw new Error("Invalid response");
-        const hits = data.hits.map(hit => hit?.recipe).filter(recipe => recipe?.label);
-        if (current) setResult({ hits, query });
+        const data = await findMeals(query, topic, controller.signal);
+        if (current) setResult({ key, ...data });
       } catch {
-        if (current) setResult({ hits: [], failed: true });
+        if (current) setResult({ key, hits: [], failed: true });
       } finally {
         clearTimeout(timeout);
       }
-    }
-    search();
+    }, immediate || !query ? 0 : 450);
     return () => {
       current = false;
+      clearTimeout(delay);
       clearTimeout(timeout);
       controller.abort();
     };
-  }, [enabled, query, attempt]);
+  }, [enabled, key, query, topic, immediate]);
 
-  return enabled ? result : { hits: [] };
+  if (!enabled) return { hits: [] };
+  return result?.key === key ? result : { loading: true, hits: [] };
 }

@@ -1,16 +1,24 @@
 # Find Your Recipe
 
-Browse twelve built-in recipes, search by dish or ingredients, and save favorites in your browser. Try “tomato garlic” to find a dish that uses both. The built-in collection works without API keys.
+[Open the app](https://k-find-your-recipe.netlify.app/) and try [pizza](https://k-find-your-recipe.netlify.app/?q=pizza) or [Indian recipes](https://k-find-your-recipe.netlify.app/?topic=Indian).
+
+## Live recipe search
+
+The homepage, search box, category filters and Surprise me button fetch recipes from [TheMealDB](https://www.themealdb.com/api.php). This educational project uses its shared v1 test key. No local credentials are required. Check the provider’s terms before a commercial or app store release.
+
+- The homepage requests a selection of dishes. Typing searches by name after a short pause. Press Enter to search immediately.
+- If the name has no matches, the app tries a single ingredient. For some longer queries, it also suggests related recipes and labels them as suggestions.
+- Categories and ingredient searches return short listings. Opening a card fetches the ingredients, directions and video by meal ID.
+- Watch opens the YouTube tutorial supplied in the recipe’s `strYoutube` field. Search YouTube opens search results for a dish when you want more options or the recipe has no video. The app does not call the YouTube Data API.
+
+The API client is in `src/lib/meals.js`. Pending searches are cancelled when you change the query. If a request fails, you can retry. The Cookbook tab contains twelve built-in recipes, also available as a labelled fallback when the service is unreachable or there are no online matches.
 
 ## Cooking and shopping
 
-- Open a dish for ingredients, estimated time and directions. Choose from 1 to 12 servings for cookbook recipes. The amounts adjust automatically.
-- Start cooking to see one instruction at a time. Ingredients stay available underneath.
-- Add a recipe to the shopping list. Adding it again updates the amounts in that recipe’s group.
-- Favorites and shopping progress are stored on the current browser. Existing cookbook favorites are recognized by their original IDs.
-- Surprise me opens a random cookbook dish. Video links open YouTube search results.
-
-Photos for the built-in dishes are AI-generated serving suggestions. Times are estimates and assume the listed prepared ingredients are available.
+- Open a dish to see ingredients and directions. Start cooking shows one step at a time.
+- API recipes keep the amounts provided by the source. Built-in recipes support 1 to 12 servings, with estimated times and AI-generated serving suggestions.
+- Add a recipe to the shopping list and check off ingredients as you go. Adding the same recipe again updates its group.
+- Favorites and shopping progress stay in the current browser. Previously saved cookbook and Edamam recipes remain accessible.
 
 ## Development
 
@@ -21,7 +29,7 @@ npm ci
 npm run dev
 ```
 
-Open the local URL printed by Vite. To run the checks and build the production site, use
+Open the local URL printed by Vite. To check and build the app, run
 
 ```sh
 node --test
@@ -29,11 +37,7 @@ npm run lint
 npm run build
 ```
 
-## Optional online search
-
-When the existing Vite variables `VITE_APP_ID` and `VITE_APP_KEY` are configured, submitting a search also requests Edamam results. Typing alone filters the local cookbook. External recipes retain their original amounts and link to the publisher for instructions. If online search fails, local matches stay available.
-
-Vite embeds client variables in the browser bundle. Only use credentials intended for public browser use. Keep private credentials on a server.
+The browser checks in `checks/browser.mjs` use Chrome, playwright-core and a Vite preview on port 4173. They simulate API responses to make the checks reproducible. For a live check, search for a dish, open a category result and try Surprise me with the network panel open.
 
 ## Hosting
 

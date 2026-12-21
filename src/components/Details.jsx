@@ -2,6 +2,7 @@ import PropTypes from "prop-types";
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Check, Clock3, ExternalLink, Minus, Plus, ShoppingBasket, X, Youtube } from "lucide-react";
 import { Link } from "react-router-dom";
+import { youtubeSearch } from "../lib/meals";
 import { ingredientLines } from "../lib/kitchen";
 import { SaveButton } from "./ReCard";
 import RecipeImage from "./RecipeImage";
@@ -14,7 +15,7 @@ export default function Details({ recipe, saved, onSave, onClose, onAdd, group, 
   const lines = ingredientLines(recipe, servings);
   const steps = recipe.steps || (recipe.method ? [recipe.method] : []);
   const added = group && group.servings === servings;
-  const video = "https://www.youtube.com/results?search_query=" + encodeURIComponent(recipe.label + " recipe");
+  const video = recipe.video || youtubeSearch(recipe.label);
 
   useEffect(() => {
     const node = dialog.current;
@@ -52,7 +53,11 @@ export default function Details({ recipe, saved, onSave, onClose, onAdd, group, 
             <div className="meta">
               {recipe.totalTime > 0 && <span><Clock3 /> {recipe.totalTime} min</span>}
               {recipe.cuisineType?.[0] && <span className="tag">{recipe.cuisineType[0]}</span>}
+              {recipe.category && <span>{recipe.category}</span>}
             </div>
+            <a className="video-action" target="_blank" rel="noopener noreferrer" href={video}>
+              <Youtube /> {recipe.video ? "Watch on YouTube" : "Search YouTube"}
+            </a>
           </div>
         </div>
         {step !== null ? (
@@ -68,7 +73,7 @@ export default function Details({ recipe, saved, onSave, onClose, onAdd, group, 
                 {step + 1 < steps.length ? <>Next <ArrowRight /></> : <>Finish <Check /></>}
               </button>
             </div>
-            <details><summary>Ingredients for {servings} servings</summary>
+            <details><summary>Ingredients{servings > 0 && (" for " + servings + (servings === 1 ? " serving" : " servings"))}</summary>
               <ul>{lines.map((line, i) => <li key={i}>{line}</li>)}</ul>
             </details>
           </section>
@@ -107,9 +112,8 @@ export default function Details({ recipe, saved, onSave, onClose, onAdd, group, 
             {recipe.healthLabels?.length > 0 && <p className="labels">{recipe.healthLabels.slice(0, 4).join(" · ")}</p>}
             <div className="buttons">
               {/^https?:\/\//i.test(recipe.url) && <a href={recipe.url} className="primary" target="_blank" rel="noopener noreferrer">
-                Full recipe{recipe.source && " at " + recipe.source} <ExternalLink />
+                {recipe.mealId ? "Recipe on TheMealDB" : "Full recipe" + (recipe.source ? " at " + recipe.source : "")} <ExternalLink />
               </a>}
-              <a className="light" target="_blank" rel="noopener noreferrer" href={video}><Youtube /> Find videos on YouTube</a>
             </div>
           </>
         )}

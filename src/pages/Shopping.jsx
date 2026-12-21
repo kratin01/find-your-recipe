@@ -13,7 +13,7 @@ export default function Shopping({ groups, update }) {
         <div className="empty">
           <ShoppingBasket />
           <h2>Your list is empty</h2>
-          <p>Choose a recipe, adjust the servings and add its ingredients here.</p>
+          <p>Open a recipe and select “Add to shopping list” to bring its ingredients here.</p>
           <Link className="primary" to="/">Explore recipes</Link>
         </div>
       ) : (

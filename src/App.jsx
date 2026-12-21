@@ -4,7 +4,7 @@ import { ChefHat, Heart, Compass, ShoppingBasket, Shuffle, X } from "lucide-reac
 import Details from "./components/Details";
 import MainPage from "./pages/MainPage";
 import Shopping from "./pages/Shopping";
-import { cookbook } from "./lib/kitchen";
+import RecipeLoader from "./components/RecipeLoader";
 import { getFavorites, recipeId, toggleFavorite } from "./lib/favorites";
 import { addRecipe, getShopping, shoppingKey } from "./lib/shopping";
 
@@ -48,8 +48,7 @@ export default function App() {
   }
 
   function surprise() {
-    const choices = cookbook.filter(recipe => recipe !== selected);
-    setSelected(choices[Math.floor(Math.random() * choices.length)]);
+    setSelected({ uri: "random", summary: true });
   }
 
   const message = notice && (
@@ -78,11 +77,15 @@ export default function App() {
         )}
       </main>
       {selected && (
-        <Details key={recipeId(selected)} recipe={selected} onSave={save}
-          saved={favorites.some(item => recipeId(item) === recipeId(selected))}
-          group={shopping.find(group => group.id === recipeId(selected))}
-          onAdd={(recipe, servings) => updateShopping(addRecipe(shopping, recipe, servings))}
-          onClose={() => setSelected(null)}>{message}</Details>
+        <RecipeLoader key={recipeId(selected)} selection={selected} onClose={() => setSelected(null)}>
+          {recipe => (
+            <Details recipe={recipe} onSave={save}
+              saved={favorites.some(item => recipeId(item) === recipeId(recipe))}
+              group={shopping.find(group => group.id === recipeId(recipe))}
+              onAdd={(dish, servings) => updateShopping(addRecipe(shopping, dish, servings))}
+              onClose={() => setSelected(null)}>{message}</Details>
+          )}
+        </RecipeLoader>
       )}
     </>
   );

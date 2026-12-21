@@ -1,5 +1,5 @@
 import PropTypes from "prop-types";
-import { Clock3, Heart, Users } from "lucide-react";
+import { Clock3, Heart, Users, Youtube } from "lucide-react";
 import RecipeImage from "./RecipeImage";
 
 export function SaveButton({ recipe, saved, onSave }) {
@@ -20,12 +20,20 @@ SaveButton.propTypes = {
 export default function ReCard({ recipe, saved, onSave, onOpen }) {
   return (
     <article className="recipe-card">
+      <div className="frame">
+        <RecipeImage recipe={recipe} />
+        {recipe.video && (
+          <a className="watch" href={recipe.video} aria-label={"Watch " + recipe.label + " on YouTube"}
+            target="_blank" rel="noopener noreferrer"><Youtube /> Watch</a>
+        )}
+      </div>
       <button className="open-card" onClick={() => onOpen(recipe)} aria-label={"Open " + recipe.label}>
-        <span className="frame"><RecipeImage recipe={recipe} /></span>
         <span className="recipe-name">{recipe.label}</span>
         <span className="meta">
           {recipe.totalTime > 0 && <span><Clock3 /> {recipe.totalTime} min</span>}
           {recipe.yield > 0 && <span><Users /> {recipe.yield} {recipe.yield === 1 ? "serving" : "servings"}</span>}
+          {recipe.category && <span>{recipe.category}</span>}
+          {recipe.summary && <span>View recipe</span>}
           {recipe.cuisineType?.[0] && <span className="tag">{recipe.cuisineType[0]}</span>}
         </span>
       </button>

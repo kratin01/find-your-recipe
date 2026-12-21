@@ -16,7 +16,47 @@ try {
     const size = await page.evaluate(() => document.documentElement.scrollWidth);
     assert.ok(size <= width, "Horizontal overflow at " + width + "px, width " + size);
   }
+  const meal = {
+    idMeal: "12345", strMeal: "Bean curry", strArea: "India", strInstructions: "Stir. Serve.",
+    strIngredient1: "Beans", strMeasure1: "1 cup", strYoutube: "https://www.youtube.com/watch?v=IO0issT0Rmc",
+  };
+  // Keep UI checks reproducible when the public catalogue changes.
+  let unavailable = false;
+  await page.route("https://www.themealdb.com/api/json/v1/1/**", route => {
+    const request = new URL(route.request().url());
+    if (unavailable) return route.fulfill({ status: 503 });
+    const result = request.pathname.endsWith("/filter.php") ? { idMeal: meal.idMeal, strMeal: meal.strMeal } :
+      request.pathname.endsWith("/random.php") ? { ...meal, strMeal: "Random curry", strYoutube: "" } :
+      request.searchParams.get("s") === "soup" ? { ...meal, strMeal: "Bean soup" } : meal;
+    return route.fulfill({ json: { meals: [result] } });
+  });
   await page.goto(url, { waitUntil: "networkidle" });
+  assert.equal(await cards.count(), 1);
+  assert.equal(await page.locator(".watch").getAttribute("href"), meal.strYoutube);
+  const search = page.getByRole("searchbox");
+  await search.fill("soup");
+  await button("Open Bean soup").waitFor();
+  unavailable = true;
+  await button("Search").click();
+  await button("Retry").waitFor();
+  unavailable = false;
+  await button("Retry").click();
+  await button("Open Bean soup").waitFor();
+  await button("Indian").click();
+  await button("Save to favorites: Bean curry").click();
+  await page.goto(url + "/fav");
+  await button("Open Bean curry").click();
+  await page.getByText("1 cup Beans", { exact: true }).waitFor();
+  assert.equal(await page.locator("dialog .video-action").getAttribute("href"), meal.strYoutube);
+  await page.locator("dialog .save").click();
+  await button("Add to shopping list").click();
+  await page.getByRole("link", { name: "View shopping list" }).click();
+  await page.reload();
+  await page.getByText("1 cup Beans", { exact: true }).waitFor();
+  await button("Remove Bean curry").click();
+  console.log("PASS: API search, retry, saved category lookup, video and shopping");
+  await page.goto(url);
+  await button("Cookbook").click();
   assert.equal(await cards.count(), 12);
   const imageSize = await page.evaluate(async () => {
     const photo = new Image();
@@ -29,10 +69,6 @@ try {
     await viewport(width);
   }
   console.log("PASS: responsive catalogue");
-  await button("Indian").click();
-  assert.equal(await cards.count(), 6);
-  await button("All recipes").click();
-  const search = page.getByRole("searchbox");
   await search.fill("garlic, tomato");
   assert.equal(await cards.count(), 1);
   await search.fill("missing dish");
@@ -59,13 +95,16 @@ try {
   await button("Remove Paneer tikka").click();
   await page.getByText("Your list is empty").waitFor();
   await button("Surprise me").click();
-  await page.locator("dialog").waitFor();
+  await page.getByText("Random curry", { exact: true }).waitFor();
+  assert.equal(await page.locator("dialog .video-action").innerText(), "Search YouTube");
   await page.keyboard.press("Escape");
   await page.locator("dialog").waitFor({state:"hidden"});
   console.log("PASS: favorites, servings, steps, shopping, reload, surprise");
   await page.goto(url);
   await viewport(1280);
-  await button("View featured paneer tikka").click();
+  await button("Explore Indian recipes").click();
+  await button("Open Bean curry").click();
+  await button("Start cooking").waitFor();
   await button("Close recipe").click();
   await page.evaluate(() => localStorage.setItem("favorites", JSON.stringify([
     {uri: "kitchen:paneer-tikka",label: "Paneer tikka",method: "Old recipe"},

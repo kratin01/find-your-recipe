@@ -180,6 +180,7 @@ export function chooseRecipes(recipes, filter, order) {
     if (filter === "Pasta") return /pasta|spaghetti|penne/i.test(recipe.label);
     return true;
   });
+  if (order === "videos") list.sort((a, b) => Number(Boolean(b.video)) - Number(Boolean(a.video)));
   if (order === "fast") list.sort((a, b) => (a.totalTime || Infinity) - (b.totalTime || Infinity));
   if (order === "name") list.sort((a, b) => a.label.localeCompare(b.label));
   return list;
