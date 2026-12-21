@@ -93,6 +93,25 @@ export default function MainPage({ favorites, savedOnly, onOpen, onSave, picks }
     input.current?.focus();
   }
 
+  const countLabel = count + (count === 1 ? " recipe" : " recipes");
+  const feedInfo = (
+    <div className="feed-info">
+      <div role="status">
+        {loading ? "Finding recipes…" : savedOnly ? countLabel : failed ? (
+          <>Couldn’t reach TheMealDB. Showing cookbook matches. <button onClick={() => retry(n => n + 1)}>Retry</button></>
+        ) : localOnly ? countLabel + " in the cookbook" :
+          fallback ? "No exact match on TheMealDB. Showing cookbook matches." :
+          <>{related ? "No exact match. Related recipes for “" + related + "”" : countLabel}
+            {" from "}<a href="https://www.themealdb.com/" target="_blank" rel="noopener noreferrer">TheMealDB</a></>}
+        {fetching ? " · Loading more…" : checking ? " · Checking ingredients…" : ""}
+      </div>
+      {diet !== "all" && <span className="diet-info">Eggs count as non-veg. Unverified dishes are hidden.</span>}
+      {!savedOnly && query && <a className="video-action" title="Search YouTube" target="_blank" rel="noopener noreferrer" href={youtubeSearch(query)}>
+        <Youtube /> Search YouTube
+      </a>}
+    </div>
+  );
+
   const searchBox = (
     <form role="search" className="search-box" onSubmit={search}>
       <Search aria-hidden="true" />
@@ -157,29 +176,9 @@ export default function MainPage({ favorites, savedOnly, onOpen, onSave, picks }
             </label>
           </div>
         )}
-        {!savedOnly && <div className="feed-info">
-          <div role="status">
-            {loading ? "Finding recipes…" : failed ? (
-              <>Couldn’t reach TheMealDB. Showing cookbook matches. <button onClick={() => retry(n => n + 1)}>Retry</button></>
-            ) : localOnly ? "Built-in recipes with adjustable servings" :
-              fallback ? "No exact match on TheMealDB. Showing cookbook matches." :
-              <>{related ? "No exact match. Related recipes for “" + related + "”" :
-                "Showing " + count + (count === 1 ? " recipe" : " recipes")} from <a href="https://www.themealdb.com/" target="_blank" rel="noopener noreferrer">TheMealDB</a>
-                {hasMore && count > 0 && <span className="scroll-hint"> · {fetching ? "Loading more…" : "Scroll for more"}</span>}</>}
-          </div>
-          {query && <a className="video-action" target="_blank" rel="noopener noreferrer" href={youtubeSearch(query)}>
-            <Youtube /> Search YouTube
-          </a>}
-        </div>}
-        {(diet !== "all" || checking) && (
-          <p role="status" className="diet-info">
-            {checking ? "Checking ingredients… " : ""}
-            {diet !== "all" && "Eggs count as non-veg. Unverified dishes are hidden."}
-          </p>
-        )}
         <RecipePanel key={JSON.stringify([query, topic, diet, order, attempt])}
           hasMore={hasMore} busy={Boolean(fetching || checking)} failed={moreFailed}
-          onMore={showMore} moreLabel={moreLabel}>
+          onMore={showMore} moreLabel={moreLabel} info={feedInfo}>
           {loading || (checking && !visible.length) ? (
             <div className="recipe-grid" aria-hidden="true">
               {[1, 2, 3, 4].map(id => <div key={id} className="frame placeholder" />)}

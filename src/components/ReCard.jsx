@@ -26,7 +26,7 @@ export default function ReCard({ recipe, saved, onSave, onOpen }) {
         <DietBadge recipe={recipe} />
         {recipe.video && (
           <a className="watch" href={recipe.video} aria-label={"Watch " + recipe.label + " on YouTube"}
-            target="_blank" rel="noopener noreferrer"><Youtube /> Watch</a>
+            target="_blank" rel="noopener noreferrer" title="Watch on YouTube"><Youtube /></a>
         )}
       </div>
       <button className="open-card" onClick={() => onOpen(recipe)} aria-label={"Open " + recipe.label}>

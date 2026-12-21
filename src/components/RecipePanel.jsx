@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowUp } from "lucide-react";
+import { ArrowDown, ArrowUp } from "lucide-react";
 import PropTypes from "prop-types";
 
-export default function RecipePanel({ children, hasMore, busy, failed, onMore, moreLabel }) {
+export default function RecipePanel({ children, info, hasMore, busy, failed, onMore, moreLabel }) {
   const panel = useRef(null);
   const more = useRef(null);
   const [scrolled, setScrolled] = useState(false);
@@ -28,30 +28,38 @@ export default function RecipePanel({ children, hasMore, busy, failed, onMore, m
   }
 
   return (
-    <div className="panel-wrap">
-      <div className="recipe-panel" ref={panel} role="region" aria-label="Browse recipes" tabIndex={0}
-        onScroll={event => setScrolled(event.currentTarget.scrollTop > 180)}>
-        {children}
-        {hasMore && (
-          <div className="panel-next">
-            {failed && <p role="status">Couldn’t load more recipes. Your current dishes are still here.</p>}
-            <button className="light more" ref={more} disabled={busy} onClick={onMore}>
-              {busy ? "Loading recipes…" : failed ? "Retry loading more" : moreLabel}
-            </button>
-          </div>
+    <>
+      <div className="panel-heading">
+        {info}
+        {scrolled ? (
+          <button className="panel-top" onClick={backToTop} aria-label="Back to top">
+            <ArrowUp aria-hidden="true" /> Top
+          </button>
+        ) : hasMore && !failed && (
+          <span className="scroll-hint">Scroll for more <ArrowDown aria-hidden="true" /></span>
         )}
       </div>
-      {scrolled && (
-        <button className="primary panel-top" onClick={backToTop} aria-label="Back to top">
-          <ArrowUp aria-hidden="true" /> Top
-        </button>
-      )}
-    </div>
+      <div className="panel-wrap">
+        <div className="recipe-panel" ref={panel} role="region" aria-label="Browse recipes" tabIndex={0}
+          onScroll={event => setScrolled(event.currentTarget.scrollTop > 180)}>
+          {children}
+          {hasMore && (
+            <div className="panel-next">
+              {failed && <p role="status">Couldn’t load more recipes. Your current dishes are still here.</p>}
+              <button className="light more" ref={more} disabled={busy} onClick={onMore}>
+                {busy ? "Loading recipes…" : failed ? "Retry loading more" : moreLabel}
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+    </>
   );
 }
 
 RecipePanel.propTypes = {
   children: PropTypes.node.isRequired,
+  info: PropTypes.node.isRequired,
   hasMore: PropTypes.bool.isRequired,
   busy: PropTypes.bool.isRequired,
   failed: PropTypes.bool,

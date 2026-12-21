@@ -165,6 +165,7 @@ try {
   const scrollDown = () => panel.evaluate(el => { el.scrollTop = el.scrollHeight; });
   const pageHeight = () => page.evaluate(() => document.documentElement.scrollHeight);
   await button("Open Meal 12").waitFor();
+  await page.setViewportSize({ width: 1314, height: 686 });
   const initialHeight = await pageHeight();
   await scrollDown();
   await button("Open Meal 24").waitFor();
@@ -179,11 +180,19 @@ try {
   assert.equal(new Set(await page.locator(".recipe-name").allTextContents()).size, 36);
   assert.equal(await pageHeight(), initialHeight);
   assert.equal(await page.evaluate(() => window.scrollY), 0);
+  async function checkPanelControls() {
+    const top = await button("Back to top").boundingBox();
+    const grid = await panel.boundingBox();
+    assert.ok(top.y + top.height <= grid.y, "Top must stay clear of recipe images");
+    assert.ok(await pageHeight() <= page.viewportSize().height, "Recipe panel should fit the viewport");
+  }
+  await checkPanelControls();
   await button("Back to top").click();
   await page.waitForFunction(() => document.querySelector(".recipe-panel").scrollTop === 0);
   await viewport(390);
   await scrollDown();
   await button("Back to top").waitFor();
+  await checkPanelControls();
   await button("Veg").click();
   assert.equal(await panel.evaluate(el => el.scrollTop), 0);
   await search.fill("soup");
